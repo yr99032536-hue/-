@@ -5,20 +5,18 @@ description: 논문/pdf의 논문 PDF를 번역하고, 결과 마크다운을 �
 
 # Paper Translate
 
-학술 논문 PDF를 한국어 Obsidian 노트로 재구성한다. 이 플러그인은 Obsidian 볼트 안의 `논문` 작업 폴더를 기준으로 동작한다.
+학술 논문 PDF를 한국어 Obsidian 노트로 재구성한다. 이 플러그인은 Obsidian 볼트 안의 `1. 논문` 작업 폴더를 기준으로 동작한다.
 
 ## 기본 폴더 구조
 
 ```text
-논문/
+1. 논문/
   pdf/
-  fin/
   trn/
 ```
 
-- `논문/pdf`: 번역 대기 PDF 입력 폴더
-- `논문/fin`: 번역 완료 후 원본 PDF 이동 폴더
-- `논문/trn`: 번역 마크다운 출력 폴더
+- `1. 논문/pdf`: 번역 대기 PDF 입력 폴더
+- `1. 논문/trn`: 번역 마크다운 출력 폴더
 
 필요하면 `scripts/setup_workspace.py` 로 폴더를 생성한다.
 
@@ -49,17 +47,17 @@ python plugins/paper-translate/scripts/install.py --vault "<vault>"
 
 `/trans` 요청을 받으면 아래 순서를 따른다.
 
-1. 볼트 루트에 `논문/pdf`, `논문/fin`, `논문/trn`가 없으면 생성한다.
-2. `논문/pdf` 안의 PDF 파일 목록을 확인한다.
+1. 볼트 루트에 `1. 논문/pdf`, `1. 논문/trn`이 없으면 생성한다.
+2. `1. 논문/pdf` 안의 PDF 파일 목록을 확인한다.
 3. PDF가 여러 개면 전부 순서대로 처리한다.
 4. 각 PDF마다:
    - `python plugins/paper-translate/scripts/trans.py prepare --vault "<vault>" --pdf "<pdf>"` 로 추출한다
    - 생성된 manifest를 읽는다
    - manifest의 `sections` 배열에서 섹션 목록을 확인한다
    - manifest의 `title` 필드에서 논문 제목을 확인한다
-   - **섹션별 번역**: source 노트에서 각 섹션을 순서대로 읽고 번역하여 `논문/trn/{논문 제목}.md`에 append 한다
+   - **섹션별 번역**: source 노트에서 각 섹션을 순서대로 읽고 번역하여 `1. 논문/trn/{논문 제목}.md`에 append 한다
    - 번역이 중간에 실패하면, 이미 번역된 섹션은 건너뛰고 다음 섹션부터 이어서 번역한다
-   - 전체 섹션 번역이 완료되면 `python plugins/paper-translate/scripts/trans.py finish --vault "<vault>" --manifest "<manifest>"` 로 완료된 PDF를 `논문/fin/` 으로 이동한다
+   - 전체 섹션 번역이 완료되면 `python plugins/paper-translate/scripts/trans.py finish --vault "<vault>" --manifest "<manifest>"` 로 원본 PDF와 소스 노트를 삭제한다
 
 ## 전제 조건
 

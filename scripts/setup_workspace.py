@@ -5,9 +5,9 @@ import shutil
 from pathlib import Path
 
 
-WORKSPACE_NAME = "논문"
-LEGACY_WORKSPACE_NAME = "thesis"
-SUBDIRS = ("pdf", "fin", "trn")
+WORKSPACE_NAME = "1. 논문"
+LEGACY_WORKSPACE_NAME = "논문"
+SUBDIRS = ("pdf", "trn")
 
 
 def migrate_legacy_workspace(vault: Path):

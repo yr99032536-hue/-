@@ -16,8 +16,8 @@ from composite_figure_crop import detect_clusters, load_kids, nearby_label_boxes
 
 import fitz
 
-WORKSPACE_NAME = "논문"
-LEGACY_WORKSPACE_NAME = "thesis"
+WORKSPACE_NAME = "1. 논문"
+LEGACY_WORKSPACE_NAME = "논문"
 IMAGE_LINE_RE = re.compile(r"^\s*!\[[^\]]*\]\(<[^>]+>\)\s*$")
 LABEL_CELL_RE = re.compile(r"\([A-Za-z]\)\s*.*?(?=(?:\s+\([A-Za-z]\)\s*)|$)")
 
@@ -41,7 +41,6 @@ def ensure_workspace(vault: Path):
     paths = {
         "root": root,
         "pdf": root / "pdf",
-        "fin": root / "fin",
         "trn": root / "trn",
         "state": root / "trn" / ".paper-translate",
     }
@@ -52,7 +51,7 @@ def ensure_workspace(vault: Path):
 
 
 def validate_workspace(paths):
-    for name in ("pdf", "fin", "trn", "state"):
+    for name in ("pdf", "trn", "state"):
         path = paths[name]
         if not path.exists():
             raise PaperTranslateError(f"Workspace folder is missing: {path}")
@@ -415,16 +414,19 @@ def prepare_one(vault: Path, paths, pdf_path: Path):
     return manifest
 
 
-def finish_one(paths, pdf_path: Path, final_note: Path | None):
+def finish_one(paths, pdf_path: Path, final_note: Path | None, source_note_path: str | None):
     if not pdf_path.exists():
         raise PaperTranslateError(f"PDF file not found for finish step: {pdf_path}")
     if final_note is not None and not final_note.exists():
         raise PaperTranslateError(
             f"Final translated note is missing: {final_note}. Create the translated markdown first, then rerun finish."
         )
-    target = unique_path(paths["fin"] / pdf_path.name)
-    shutil.move(str(pdf_path), str(target))
-    return target
+    pdf_path.unlink()
+    if source_note_path:
+        sn = Path(source_note_path)
+        if sn.exists():
+            sn.unlink()
+    return pdf_path.name
 
 
 def load_manifest(path: Path):
@@ -459,9 +461,9 @@ def command_finish(paths, manifest_arg: str | None, pdf_arg: str | None, final_n
     pdf = Path(pdf_value).expanduser()
     final_note_value = final_note_arg or manifest.get("expected_final_note")
     final_note = Path(final_note_value).expanduser() if final_note_value else None
-    moved_to = finish_one(paths, pdf, final_note)
+    moved_to = finish_one(paths, pdf, final_note, manifest.get("source_note"))
     cleanup_extract_dir(manifest)
-    return {"workspace": str(paths["root"]), "moved_to": str(moved_to)}
+    return {"workspace": str(paths["root"]), "finished": moved_to}
 
 
 def main():

@@ -1,17 +1,18 @@
 # Paper Translate
 
-로컬 플러그인 `paper-translate`는 Obsidian 볼트 안에 `논문` 작업 폴더를 두고, 논문 PDF를 번역 노트로 정리하는 흐름을 다룬다. Windows, Linux, macOS 모두 지원한다.
+로컬 플러그인 `paper-translate`는 Obsidian 볼트 안에 `1. 논문` 작업 폴더를 두고, 논문 PDF를 번역 노트로 정리하는 흐름을 다룬다. Windows, Linux, macOS 모두 지원한다.
 
 ## 워크스페이스 구조
 
 플러그인의 기본 작업 폴더는 아래와 같다.
 
 ```text
-논문/
+1. 논문/
   pdf/   # 번역 대기 PDF
-  fin/   # 번역 완료 후 이동된 PDF
   trn/   # 번역 마크다운 출력
 ```
+
+번역이 완료되면 원본 PDF와 소스 노트는 자동 삭제된다.
 
 ## 설치
 
@@ -34,8 +35,8 @@ python plugins/paper-translate/scripts/install.py --vault "/path/to/Obsidian Vau
 - OS 임시 디렉토리에 로컬 가상환경 생성
 - Python 의존성 설치 (`opendataloader-pdf`, `PyMuPDF`)
 - Java 확인 (없으면 설치 안내 출력)
-- 레거시 `thesis/` 마이그레이션
-- `논문/pdf`, `논문/fin`, `논문/trn` 폴더 생성
+- 레거시 `논문/`, `thesis/` 마이그레이션
+- `1. 논문/pdf`, `1. 논문/trn` 폴더 생성
 - 환경 점검 결과 출력
 
 ### 수동 설치
@@ -56,14 +57,14 @@ Java 11+도 필요하다:
 
 `/trans` 요청을 받으면 다음 순서로 처리한다.
 
-1. `논문/pdf` 폴더를 확인한다.
+1. `1. 논문/pdf` 폴더를 확인한다.
 2. 안에 있는 PDF를 번역 대상으로 잡는다.
 3. `scripts/trans.py prepare`로 PDF 본문, JSON, 이미지, 복합 그림을 추출한다.
-4. 생성된 `논문/trn/*__source.md`를 바탕으로 번역 마크다운을 작성한다.
-5. 번역 마크다운을 `논문/trn`에 저장한다.
-6. `scripts/trans.py finish`로 처리가 끝난 PDF를 `논문/fin`으로 이동한다.
+4. 섹션별로 나누어 번역 마크다운을 작성한다.
+5. 번역 마크다운을 `1. 논문/trn`에 저장한다.
+6. `scripts/trans.py finish`로 원본 PDF와 소스 노트를 삭제한다.
 
-`prepare`와 `finish`는 내부 단계다. 평소에는 사용자가 이 둘을 직접 순서대로 실행할 필요 없이, `/trans`를 요청하면 준비 추출과 완료 이동을 묶어서 처리한다.
+`prepare`와 `finish`는 내부 단계다. `/trans`를 요청하면 준비 추출과 완료 정리를 묶어서 처리한다.
 
 ## 번역 규칙
 
@@ -81,14 +82,12 @@ Java 11+도 필요하다:
   `/trans`를 처리할 때 따를 규칙
 - `scripts/install.py`
   크로스 플랫폼 설치 스크립트 (Windows, Linux, macOS)
-- `scripts/install.sh`
-  Linux/macOS용 bash 설치 스크립트 (레거시)
 - `scripts/setup_workspace.py`
-  `논문/pdf`, `논문/fin`, `논문/trn` 폴더 생성과 레거시 `thesis/` 마이그레이션
+  `1. 논문/pdf`, `1. 논문/trn` 폴더 생성과 레거시 마이그레이션
 - `scripts/check_environment.py`
   Java와 Python 패키지 설치 상태 점검
 - `scripts/trans.py`
-  PDF 추출, 이미지 복사, 복합 그림 crop, 번역용 소스 노트 생성, 완료 PDF 이동
+  PDF 추출, 이미지 복사, 복합 그림 crop, 섹션 분할, 소스 노트 생성, 완료 후 정리
 - `scripts/composite_figure_crop.py`
   복합 그림 감지 및 통합 crop 생성
 - `requirements.txt`
@@ -107,10 +106,10 @@ python plugins/paper-translate/scripts/trans.py prepare \
   --vault "$PWD"
 ```
 
-번역 완료 PDF 이동:
+번역 완료 후 정리:
 
 ```bash
 python plugins/paper-translate/scripts/trans.py finish \
   --vault "$PWD" \
-  --manifest "$PWD/논문/trn/.paper-translate/paper.json"
+  --manifest "$PWD/1. 논문/trn/.paper-translate/paper.json"
 ```

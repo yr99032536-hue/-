@@ -12,8 +12,8 @@ REQUIRED_MODULES = {
     "opendataloader_pdf": "opendataloader-pdf",
     "fitz": "PyMuPDF",
 }
-WORKSPACE_NAME = "논문"
-LEGACY_WORKSPACE_NAME = "thesis"
+WORKSPACE_NAME = "1. 논문"
+LEGACY_WORKSPACE_NAME = "논문"
 
 
 def module_ok(module_name: str):
