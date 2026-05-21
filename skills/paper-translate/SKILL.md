@@ -1,6 +1,6 @@
 ---
 name: paper-translate
-description: 논문/pdf의 논문 PDF를 번역하고, 결과 마크다운을 논문/trn에 만들고, 처리 완료 PDF는 논문/fin으로 이동한다.
+description: 논문 PDF를 번역하고, 결과 마크다운을 1. 논문/trn에 만든다. 완료 후 원본 PDF와 소스 노트는 자동 삭제된다.
 ---
 
 # Paper Translate
@@ -58,6 +58,7 @@ python plugins/paper-translate/scripts/install.py --vault "<vault>"
    - **섹션별 번역**: source 노트에서 각 섹션을 순서대로 읽고 번역하여 `1. 논문/trn/{논문 제목}.md`에 append 한다
    - 번역이 중간에 실패하면, 이미 번역된 섹션은 건너뛰고 다음 섹션부터 이어서 번역한다
    - 전체 섹션 번역이 완료되면 `python plugins/paper-translate/scripts/trans.py finish --vault "<vault>" --manifest "<manifest>"` 로 원본 PDF와 소스 노트를 삭제한다
+   - **위키링크 삽입**: 번역 완료 후 `python plugins/paper-translate/scripts/link_terms.py --note "1. 논문/trn/{논문 제목}.md" --dict "1. 논문/논문 개념 사전.md" --vault "<vault>"` 로 개념 사전 용어에 위키링크를 자동 삽입한다
 
 ## 전제 조건
 
@@ -74,6 +75,16 @@ python plugins/paper-translate/scripts/install.py --vault "<vault>"
 - 수식은 항상 `$$ ... $$` 블록 수식으로 작성한다
 - 알고리즘과 의사코드는 fenced code block으로 쓰지 말고, 일반 마크다운 문단/번호 목록 형식으로 작성한다
 - 복합 그림은 개별 조각 대신 통합 crop 사용
+
+## 개념 사전 연결 규칙
+
+번역 전에 반드시 `1. 논문/논문 개념 사전.md`를 읽는다:
+
+- 번역 중에는 용어 파악만 하고 위키링크 삽입은 하지 않는다
+- 번역 완료 후 `link_terms.py` 스크립트로 개념 사전 용어에 위키링크를 자동 삽입한다
+- 개념 사전에 **없는 용어** 중 논문의 핵심 개념이면, 번역 완료 후 `1. 논문/논문 개념 사전.md`에 항목을 추가한다
+  - 추가 형식: `## N. 용어 (English)`, 항목 사이 `---` 구분
+  - 번역본에도 위키링크를 건다
 
 ## 이미지 가로 배치 규칙
 
@@ -144,12 +155,12 @@ python3 plugins/paper-translate/scripts/trans.py prepare \
   --vault "/path/to/Obsidian Vault"
 ```
 
-완료 PDF 이동:
+완료 PDF 정리:
 
 ```bash
 python3 plugins/paper-translate/scripts/trans.py finish \
   --vault "/path/to/Obsidian Vault" \
-  --manifest "/path/to/Obsidian Vault/논문/trn/.paper-translate/paper.json"
+  --manifest "/path/to/Obsidian Vault/1. 논문/trn/.paper-translate/paper.json"
 ```
 
 복합 그림 crop:
