@@ -40,7 +40,6 @@ def workspace_status(vault: Path):
     legacy = vault / LEGACY_WORKSPACE_NAME
     folders = {
         "pdf": workspace / "pdf",
-        "fin": workspace / "fin",
         "trn": workspace / "trn",
     }
     return {
@@ -48,7 +47,7 @@ def workspace_status(vault: Path):
         "path": str(workspace),
         "legacy_path": str(legacy),
         "legacy_exists": legacy.exists(),
-        "folders": {name: {"path": str(path), "exists": path.exists()} for name, path in folders.items()},
+        "folders": {name: {"path": str(path), "exists": path.is_dir()} for name, path in folders.items()},
     }
 
 
@@ -58,21 +57,21 @@ def build_messages(modules, java, workspace):
     missing_packages = [item["package"] for item in modules.values() if not item["ok"]]
     if missing_packages:
         joined = ", ".join(missing_packages)
-        messages.append(f"Missing Python packages: {joined}. Run `bash scripts/install.sh --vault <vault>`.")
+        messages.append(f"Missing Python packages: {joined}. Run `python scripts/install.py --vault <vault>`.")
 
     if not java["ok"]:
-        messages.append("Java is missing or not runnable. Install Java 11+ or rerun `bash scripts/install.sh --vault <vault> --install-java` on apt-based Linux.")
+        messages.append("Java is missing or not runnable. Install Java 11+ and check your PATH.")
 
     missing_folders = [name for name, item in workspace["folders"].items() if not item["exists"]]
     if missing_folders:
         joined = ", ".join(f"{WORKSPACE_NAME}/{name}" for name in missing_folders)
-        messages.append(f"Workspace folders are missing: {joined}. Run `bash scripts/install.sh --vault <vault>`.")
+        messages.append(f"Workspace folders are missing: {joined}. Run `python scripts/install.py --vault <vault>`.")
 
     if workspace["legacy_exists"]:
         messages.append(f"Legacy workspace `{LEGACY_WORKSPACE_NAME}/` is still present. The installer will migrate it to `{WORKSPACE_NAME}/`.")
 
     if not messages:
-        messages.append("Environment looks good. You can place PDFs in `논문/pdf` and run `/trans`.")
+        messages.append("Environment looks good. You can place PDFs in `1. 논문/pdf` and run `/paper-translate`.")
 
     return messages
 
@@ -93,7 +92,9 @@ def main():
         "java": java_status(),
         "workspace": workspace_status(vault),
     }
-    payload["ok"] = all(item["ok"] for item in modules.values()) and payload["java"]["ok"]
+    payload["ok"] = all(item["ok"] for item in modules.values()) and payload["java"]["ok"] and all(
+        item["exists"] for item in payload["workspace"]["folders"].values()
+    )
     payload["messages"] = build_messages(payload["modules"], payload["java"], payload["workspace"])
     print(json.dumps(payload, ensure_ascii=False, indent=2))
 

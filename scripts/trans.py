@@ -6,7 +6,6 @@ import re
 import shutil
 import sys
 import tempfile
-import time
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -91,8 +90,7 @@ def discover_pdfs(pdf_dir: Path, explicit_pdf: str | None):
 
 
 def extract_pdf(pdf_path: Path):
-    output_dir = Path(tempfile.gettempdir()) / f"paper-translate-{pdf_path.stem}-{int(time.time())}"
-    output_dir.mkdir(parents=True, exist_ok=True)
+    output_dir = Path(tempfile.mkdtemp(prefix="paper-translate-extract-"))
 
     os.environ.setdefault("JAVA_TOOL_OPTIONS", "-Djava.awt.headless=true")
     try:
@@ -107,7 +105,7 @@ def extract_pdf(pdf_path: Path):
         )
     except ModuleNotFoundError as exc:
         raise PaperTranslateError(
-            "Python package `opendataloader-pdf` is missing. Run `bash scripts/install.sh --vault <vault>` first."
+            "Python package `opendataloader-pdf` is missing. Run `python scripts/install.py --vault <vault>` first."
         ) from exc
     except Exception as exc:
         raise PaperTranslateError(
@@ -415,17 +413,22 @@ def prepare_one(vault: Path, paths, pdf_path: Path):
 
 
 def finish_one(paths, pdf_path: Path, final_note: Path | None, source_note_path: str | None):
-    if not pdf_path.exists():
-        raise PaperTranslateError(f"PDF file not found for finish step: {pdf_path}")
-    if final_note is not None and not final_note.exists():
-        raise PaperTranslateError(
-            f"Final translated note is missing: {final_note}. Create the translated markdown first, then rerun finish."
-        )
+    if not pdf_path.is_file() or pdf_path.suffix.lower() != ".pdf":
+        raise PaperTranslateError(f"Expected an existing PDF: {pdf_path}")
+    if (final_note is None or final_note.suffix.lower() != ".md"
+            or not final_note.is_file() or not final_note.read_bytes().strip()):
+        raise PaperTranslateError("A non-empty translated Markdown file is required before cleanup.")
+    source = Path(source_note_path) if source_note_path else None
+    if source is not None:
+        pattern = re.escape(pdf_path.stem) + r"__source(?:-\d+)?\.md"
+        if (source.parent.resolve() != paths["trn"].resolve()
+                or not re.fullmatch(pattern, source.name)
+                or source.resolve() == final_note.resolve()
+                or (source.exists() and not source.is_file())):
+            raise PaperTranslateError("Invalid source note or translation would be deleted.")
     pdf_path.unlink()
-    if source_note_path:
-        sn = Path(source_note_path)
-        if sn.exists():
-            sn.unlink()
+    if source is not None:
+        source.unlink(missing_ok=True)
     return pdf_path.name
 
 
@@ -449,7 +452,9 @@ def cleanup_extract_dir(manifest: dict):
     extract_dir = manifest.get("extract_dir")
     if extract_dir:
         path = Path(extract_dir)
-        if path.exists() and "paper-translate-" in path.name:
+        if (path.is_dir() and not path.is_symlink()
+                and path.resolve().parent == Path(tempfile.gettempdir()).resolve()
+                and path.name.startswith("paper-translate-extract-")):
             shutil.rmtree(path, ignore_errors=True)
 
 
@@ -474,11 +479,11 @@ def main():
     prepare.add_argument("--vault", default=str(Path.cwd()), help="Obsidian vault root")
     prepare.add_argument("--pdf", help="Specific PDF to prepare. Defaults to all PDFs in 논문/pdf")
 
-    finish = subparsers.add_parser("finish", help="Move a completed PDF to 논문/fin")
+    finish = subparsers.add_parser("finish", help="Remove the PDF and source note after verifying the translation")
     finish.add_argument("--vault", default=str(Path.cwd()), help="Obsidian vault root")
     finish.add_argument("--manifest", help="Manifest created by prepare")
-    finish.add_argument("--pdf", help="PDF path to move")
-    finish.add_argument("--final-note", help="Final translated markdown path to check before moving")
+    finish.add_argument("--pdf", help="PDF path to remove after translation")
+    finish.add_argument("--final-note", help="Final translated markdown path to verify before cleanup")
 
     args = parser.parse_args()
     vault = Path(args.vault).expanduser().resolve()
