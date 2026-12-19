@@ -47,9 +47,11 @@ def create_venv(venv_dir: Path, bootstrap_python: str) -> Path:
             print(f"[paper-translate] 기존 가상환경 재사용: {venv_dir}")
             return python
 
+    if venv_dir.exists() and any(venv_dir.iterdir()):
+        raise SystemExit(f"비어 있지 않은 폴더입니다. PAPER_TRANSLATE_VENV에 빈 폴더를 지정하세요. {venv_dir}")
     print(f"[paper-translate] 가상환경 생성: {venv_dir}")
     subprocess.run(
-        [bootstrap_python, "-m", "venv", "--clear", "--copies", "--system-site-packages", str(venv_dir)],
+        [bootstrap_python, "-m", "venv", "--copies", "--system-site-packages", str(venv_dir)],
         check=True,
     )
     return python
@@ -93,7 +95,6 @@ def java_install_hint() -> str:
         )
     return (
         "Java가 없습니다. 다음 중 하나로 설치하세요:\n"
-        "  - bash scripts/install.sh --vault <vault> --install-java  (apt 전용)\n"
         "  - sudo apt install openjdk-21-jdk\n"
         "  - brew install openjdk\n"
         "  - https://adoptium.net/ 에서 다운로드"
@@ -134,7 +135,7 @@ def main():
     requirements = PLUGIN_DIR / "requirements.txt"
     tag = os.environ.get("USER", "default")
     venv_env = os.environ.get("PAPER_TRANSLATE_VENV")
-    venv_dir = Path(venv_env) if venv_env else Path(tempfile.gettempdir()) / f"paper-translate-venv-{tag}"
+    venv_dir = Path(venv_env).expanduser().resolve() if venv_env else Path(tempfile.gettempdir()) / f"paper-translate-venv-{tag}"
 
     print(f"[paper-translate] 플러그인: {PLUGIN_DIR}")
     print(f"[paper-translate] 볼트:     {vault}")
@@ -167,7 +168,7 @@ def main():
 
     print()
     print("[paper-translate] 설치 완료!")
-    print(f"  1. PDF를 넣으세요:  {vault / '논문' / 'pdf'}")
+    print(f"  1. PDF를 넣으세요:  {vault / '1. 논문' / 'pdf'}")
     print("  2. /paper-translate 실행")
 
 

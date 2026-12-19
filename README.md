@@ -12,7 +12,7 @@
   trn/   # 번역 마크다운 출력
 ```
 
-번역이 완료되면 원본 PDF와 소스 노트는 자동 삭제된다.
+주의 사항 — `finish`는 비어 있지 않은 최종 마크다운 파일을 확인한 다음 원본 PDF와 소스 노트를 삭제한다. 매니페스트 없이 쓸 때는 `--pdf`와 `--final-note`를 모두 지정한다. 번역 내용은 실행 전에 직접 확인한다.
 
 ## 설치
 
@@ -35,7 +35,7 @@ python plugins/paper-translate/scripts/install.py --vault "/path/to/Obsidian Vau
 - OS 임시 디렉토리에 로컬 가상환경 생성
 - Python 의존성 설치 (`opendataloader-pdf`, `PyMuPDF`)
 - Java 확인 (없으면 설치 안내 출력)
-- 레거시 `논문/`, `thesis/` 마이그레이션
+- 레거시 `논문/` 마이그레이션
 - `1. 논문/pdf`, `1. 논문/trn` 폴더 생성
 - 환경 점검 결과 출력
 
@@ -44,7 +44,7 @@ python plugins/paper-translate/scripts/install.py --vault "/path/to/Obsidian Vau
 설치 스크립트 없이 직접 설치하려면:
 
 ```bash
-pip install opendataloader-pdf>=2.4.1 PyMuPDF>=1.27.0
+python -m pip install "opendataloader-pdf>=2.4.1" "PyMuPDF>=1.27.0"
 ```
 
 Java 11+도 필요하다:
